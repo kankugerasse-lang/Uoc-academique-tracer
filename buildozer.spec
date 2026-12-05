@@ -9,7 +9,8 @@ requirements = python3,kivy==2.3.0,sqlite3,openssl
 orientation = portrait
 fullscreen = 0
 android.permissions = WRITE_EXTERNAL_STORAGE, READ_EXTERNAL_STORAGE
-android.api = 33
+android.api = 34
+android.build_tools_version = 34.0.0
 android.minapi = 21
 android.archs = arm64-v8a, armeabi-v7a
 android.accept_sdk_license = True
