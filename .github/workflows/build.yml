@@ -37,6 +37,11 @@ jobs:
             .buildozer
           key: buildozer-${{ hashFiles('buildozer.spec') }}
 
+      - name: Preparer le SDK Android
+        run: |
+          yes | buildozer android debug || true
+          yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0" "platform-tools"
+
       - name: Construire l'APK
         run: yes | buildozer -v android debug
 
