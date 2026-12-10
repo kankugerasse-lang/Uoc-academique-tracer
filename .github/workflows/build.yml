@@ -43,7 +43,12 @@ jobs:
           yes | ~/.buildozer/android/platform/android-sdk/tools/bin/sdkmanager --sdk_root=$HOME/.buildozer/android/platform/android-sdk "build-tools;34.0.0" "platform-tools"
 
       - name: Construire l'APK
-        run: yes | buildozer -v android debug
+        shell: bash
+        run: buildozer -v android debug 2>&1 | tee build.log
+
+      - name: Afficher les erreurs
+        if: failure()
+        run: grep -n -E "error:|Error:|FAILED|Traceback|fatal|\*\*\*" build.log | tail -n 30
 
       - name: Publier l'APK
         uses: actions/upload-artifact@v4
