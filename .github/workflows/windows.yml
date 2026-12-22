@@ -1,0 +1,75 @@
+name: windows
+on:
+  workflow_dispatch:
+
+jobs:
+  setup:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Installer les outils
+        run: |
+          python -m pip install --upgrade pip
+          pip install "kivy[base]==2.3.2" "pyinstaller>=6.22"
+          choco install innosetup -y
+
+      - name: Construire le programme
+        run: |
+          cat > win_main.py <<'EOF'
+          # Lanceur ordinateur : fenetre au format telephone
+          from kivy.config import Config
+          Config.set("graphics", "width", "430")
+          Config.set("graphics", "height", "760")
+          Config.set("input", "mouse", "mouse,disable_multitouch")
+
+          import main
+          main.lancer_application()
+          EOF
+          cat > windows.spec <<'EOF'
+          from kivy.tools.packaging.pyinstaller_hooks import (
+              get_deps_all, hookspath, runtime_hooks)
+
+          a = Analysis(["win_main.py"], hookspath=hookspath(),
+                       runtime_hooks=runtime_hooks(), **get_deps_all())
+          pyz = PYZ(a.pure)
+          exe = EXE(pyz, a.scripts, exclude_binaries=True,
+                    name="UOCTracker", console=False, contents_directory=".")
+          coll = COLLECT(exe, a.binaries, a.datas, name="UOCTracker")
+          EOF
+          pyinstaller --noconfirm windows.spec
+
+      - name: Creer le Setup
+        run: |
+          cat > setup.iss <<'EOF'
+          [Setup]
+          AppName=UOC Academic Tracker
+          AppVersion=0.2.0
+          DefaultDirName={localappdata}\Programs\UOCTracker
+          DefaultGroupName=UOC Academic Tracker
+          PrivilegesRequired=lowest
+          OutputDir=sortie
+          OutputBaseFilename=UOCTracker-Setup
+          ArchitecturesAllowed=x64compatible
+
+          [Files]
+          Source: "dist\UOCTracker\*"; DestDir: "{app}"; Flags: recursesubdirs
+
+          [Icons]
+          Name: "{group}\UOC Academic Tracker"; Filename: "{app}\UOCTracker.exe"; WorkingDir: "{app}"
+          Name: "{userdesktop}\UOC Academic Tracker"; Filename: "{app}\UOCTracker.exe"; WorkingDir: "{app}"
+          EOF
+          ISCC=$(ls "/c/Program Files"*/"Inno Setup "*/ISCC.exe | head -n 1)
+          "$ISCC" setup.iss
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: UOCTracker-Setup
+          path: sortie/UOCTracker-Setup.exe
