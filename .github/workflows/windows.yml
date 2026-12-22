@@ -5,6 +5,9 @@ on:
 jobs:
   setup:
     runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      KIVY_GL_BACKEND: angle_sdl2
     defaults:
       run:
         shell: bash
@@ -25,6 +28,8 @@ jobs:
         run: |
           cat > win_main.py <<'EOF'
           # Lanceur ordinateur : fenetre au format telephone
+          import os
+          os.environ["KIVY_GL_BACKEND"] = "angle_sdl2"
           from kivy.config import Config
           Config.set("graphics", "width", "430")
           Config.set("graphics", "height", "760")
@@ -34,6 +39,7 @@ jobs:
           main.lancer_application()
           EOF
           cat > windows.spec <<'EOF'
+          from kivy_deps import sdl2, glew, angle
           from kivy.tools.packaging.pyinstaller_hooks import (
               get_deps_all, hookspath, runtime_hooks)
 
@@ -42,7 +48,8 @@ jobs:
           pyz = PYZ(a.pure)
           exe = EXE(pyz, a.scripts, exclude_binaries=True,
                     name="UOCTracker", console=False, contents_directory=".")
-          coll = COLLECT(exe, a.binaries, a.datas, name="UOCTracker")
+          dlls = [Tree(p) for p in sdl2.dep_bins + glew.dep_bins + angle.dep_bins]
+          coll = COLLECT(exe, a.binaries, a.datas, *dlls, name="UOCTracker")
           EOF
           pyinstaller --noconfirm windows.spec
 
